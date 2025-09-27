@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Nomor Dokumen - Cendekia Aksara</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .container { max-width: 600px; width: 100%; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        h1 { color: #003366; text-align: center; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 1em; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; color: #fff; background-color: #005a9c; font-weight: 600; cursor: pointer; font-size: 1em; }
+        .btn:disabled { background-color: #6c757d; }
+        #result-area { margin-top: 25px; padding: 20px; background-color: #e9f5ff; border: 2px dashed #005a9c; border-radius: 8px; text-align: center; display: none; }
+        #result-area p { margin: 0; font-size: 0.9em; }
+        #generated-number { font-size: 1.5em; font-weight: 700; color: #003366; margin: 10px 0; word-break: break-all; }
+        #copy-btn { margin-top: 15px; padding: 8px 15px; width: auto; font-size: 0.9em; background-color: #28a745; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Generator Nomor Dokumen</h1>
+        <form id="generator-form">
+            <div class="form-group">
+                <label for="tipeDokumen">Pilih Tipe Dokumen</label>
+                <select id="tipeDokumen" name="tipeDokumen" required>
+                    <option value="">-- Pilih Jenis --</option>
+                    <option value="Surat Keluar">Surat Keluar</option>
+                    <option value="Sertifikat">Sertifikat</option>
+                    <option value="Rapor">Nomor Rapor</option>
+                    <option value="Surat Delegasi">Surat Delegasi</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="keperluan">Keperluan Dokumen</label>
+                <input type="text" id="keperluan" name="keperluan" required placeholder="Contoh: Sertifikat kelulusan Kelas A">
+            </div>
+            <div class="form-group">
+                <label for="dibuatOleh">Dibuat Oleh (Nama Staf)</label>
+                <input type="text" id="dibuatOleh" name="dibuatOleh" required>
+            </div>
+            <button type="submit" class="btn">Generate Nomor Baru</button>
+        </form>
+
+        <div id="result-area">
+            <p>Nomor Baru Berhasil Dibuat:</p>
+            <h2 id="generated-number"></h2>
+            <button id="copy-btn" class="btn">Salin Nomor</button>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwzMuAeMGOQrpeLsNL8Es2-76eVdDR9zHrL8LBYEtkhoY5_3_nPEVbvRvZEdruXji7MYg/exec';
+    const generatorForm = document.getElementById('generator-form');
+    const resultArea = document.getElementById('result-area');
+    const generatedNumberEl = document.getElementById('generated-number');
+    const copyBtn = document.getElementById('copy-btn');
+
+    generatorForm.onsubmit = e => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = "Membuat Nomor...";
+        resultArea.style.display = 'none';
+
+        const formData = new FormData(generatorForm);
+        
+        fetch(WEB_APP_URL, { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                generatedNumberEl.textContent = data.newNumber;
+                resultArea.style.display = 'block';
+            } else {
+                alert(`Gagal membuat nomor: ${data.message}`);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Terjadi kesalahan. Periksa konsol untuk detail.");
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = "Generate Nomor Baru";
+        });
+    };
+
+    // --- PERBAIKAN UTAMA DI SINI ---
+    // Fungsi salin baru yang lebih kuat (modern + cadangan)
+    function copyToClipboard(text) {
+        // Coba metode modern terlebih dahulu
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(() => {
+                    copyBtn.textContent = 'Berhasil Disalin!';
+                    setTimeout(() => { copyBtn.textContent = 'Salin Nomor'; }, 2000);
+                })
+                .catch(err => {
+                    // Jika gagal, coba metode cadangan
+                    fallbackCopyTextToClipboard(text);
+                });
+        } else {
+            // Jika browser tidak mendukung metode modern, langsung gunakan cadangan
+            fallbackCopyTextToClipboard(text);
+        }
+    }
+
+    // Metode cadangan (klasik) yang berfungsi di mana saja
+    function fallbackCopyTextToClipboard(text) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        
+        // Hindari scroll ke bawah saat elemen ditambahkan
+        textArea.style.top = "0";
+        textArea.style.left = "0";
+        textArea.style.position = "fixed";
+
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+            const successful = document.execCommand('copy');
+            if (successful) {
+                copyBtn.textContent = 'Berhasil Disalin!';
+                setTimeout(() => { copyBtn.textContent = 'Salin Nomor'; }, 2000);
+            } else {
+                alert("Gagal menyalin nomor.");
+            }
+        } catch (err) {
+            alert("Gagal menyalin nomor.");
+        }
+
+        document.body.removeChild(textArea);
+    }
+
+    copyBtn.onclick = () => {
+        copyToClipboard(generatedNumberEl.textContent);
+    };
+});
+</script>
+</body>
+</html>
